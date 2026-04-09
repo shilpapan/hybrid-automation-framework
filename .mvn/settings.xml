@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
+                              http://maven.apache.org/xsd/settings-1.0.0.xsd">
+  
+  <mirrors>
+    <!-- Primary Mirror: Maven Central via HTTPS -->
+    <mirror>
+      <id>central-mirror</id>
+      <name>Maven Central Mirror</name>
+      <url>https://repo1.maven.org/maven2</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+    
+    <!-- Fallback Mirror: Maven Central via HTTP (if HTTPS fails) -->
+    <!-- Note: Uncomment if HTTPS continues to fail -->
+    <!--
+    <mirror>
+      <id>central-http</id>
+      <name>Maven Central HTTP</name>
+      <url>http://repo1.maven.org/maven2</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+    -->
+  </mirrors>
+  
+  <profiles>
+    <profile>
+      <id>default-profile</id>
+      <activation>
+        <activeByDefault>true</activeByDefault>
+      </activation>
+      <properties>
+        <!-- Force IPv4 -->
+        <java.net.preferIPv4Stack>true</java.net.preferIPv4Stack>
+        <!-- Connection timeout settings (in milliseconds) -->
+        <maven.wagon.http.connectionTimeout>60000</maven.wagon.http.connectionTimeout>
+        <maven.wagon.http.readTimeout>60000</maven.wagon.http.readTimeout>
+        <!-- Retry settings -->
+        <maven.wagon.httpconnectionManager.maxTotal>30</maven.wagon.httpconnectionManager.maxTotal>
+        <maven.wagon.httpconnectionManager.maxPerRoute>10</maven.wagon.httpconnectionManager.maxPerRoute>
+      </properties>
+    </profile>
+  </profiles>
+  
+  <activeProfiles>
+    <activeProfile>default-profile</activeProfile>
+  </activeProfiles>
+  
+</settings>
+
+<!-- Made with Bob -->

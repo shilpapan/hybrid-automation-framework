@@ -1,0 +1,106 @@
+# =========================
+# Maven / Build Artifacts
+# =========================
+target/
+build/
+out/
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+target/logs/
+
+# =========================
+# Test Reports
+# =========================
+cucumber-reports/
+surefire-reports/
+failsafe-reports/
+test-output/
+reports/
+report/
+target/cucumber-reports/
+target/site/
+target/allure-results/
+target/allure-report/
+
+# =========================
+# Allure
+# =========================
+allure-results/
+allure-report/
+
+# =========================
+# Serenity
+# =========================
+serenity/
+.serenity/
+
+# =========================
+# Screenshots / Media
+# =========================
+screenshots/
+target/screenshots/
+*.png
+*.mp4
+
+# =========================
+# IDE / Editor Files
+# =========================
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+
+# =========================
+# Java / Compiled Files
+# =========================
+*.class
+*.jar
+*.war
+*.ear
+
+# =========================
+# OS-Specific Files
+# =========================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# =========================
+# Node / Frontend Tools
+# =========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# =========================
+# Temporary / Backup Files
+# =========================
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# =========================
+# Environment / Local Config
+# =========================
+.env
+.env.*
+*.local
+
+# =========================
+# Miscellaneous
+# =========================
+coverage/
+dist/
+bin/

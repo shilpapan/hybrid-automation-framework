@@ -1,0 +1,180 @@
+# Hybrid Automation Framework - API Tests Workflow
+# This workflow runs API tests only (faster execution without browser setup)
+# Triggers: push, pull request, scheduled daily runs
+
+name: API Tests
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'src/test/java/api/**'
+      - 'src/test/resources/features/api/**'
+      - 'pom.xml'
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'src/test/java/api/**'
+      - 'src/test/resources/features/api/**'
+      - 'pom.xml'
+  schedule:
+    # Run daily at 2:00 AM UTC (7:30 AM IST)
+    - cron: '0 2 * * *'
+  workflow_dispatch:  # Allow manual trigger
+
+# Set permissions for the workflow
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  api-tests:
+    name: Execute API Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+      # Step 1: Checkout the repository
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      # Step 2: Set up Java 11
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+          cache: 'maven'
+      
+      # Step 3: Cache Maven dependencies
+      - name: Cache Maven Dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+      
+      # Step 4: Verify Maven installation
+      - name: Verify Maven Installation
+        run: mvn --version
+      
+      # Step 5: Run API Tests
+      - name: Run API Tests
+        run: |
+          mvn clean test -Dtest=APIRunner
+        env:
+          TEST_TYPE: api
+        continue-on-error: true
+      
+      # Step 6: Generate Serenity Reports
+      - name: Generate Serenity Reports
+        if: always()
+        run: mvn serenity:aggregate
+      
+      # Step 7: Generate Allure Reports
+      - name: Generate Allure Reports
+        if: always()
+        uses: simple-elf/allure-report-action@master
+        with:
+          allure_results: target/allure-results
+          allure_history: allure-history
+          keep_reports: 20
+      
+      # Step 8: Upload Serenity Reports
+      - name: Upload Serenity Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-serenity-report
+          path: target/site/serenity/
+          retention-days: 30
+      
+      # Step 9: Upload Allure Results
+      - name: Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-allure-results
+          path: target/allure-results/
+          retention-days: 30
+      
+      # Step 10: Upload Test Results
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-results
+          path: |
+            target/surefire-reports/
+            target/cucumber-reports/
+          retention-days: 30
+      
+      # Step 11: Publish Test Results
+      - name: Publish Test Results
+        if: always()
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: |
+            target/surefire-reports/*.xml
+          check_name: API Test Results
+      
+      # Step 12: Generate Test Summary
+      - name: Generate Test Summary
+        if: always()
+        run: |
+          echo "## API Test Execution Summary" >> $GITHUB_STEP_SUMMARY
+          echo "**Workflow:** API Tests" >> $GITHUB_STEP_SUMMARY
+          echo "**Status:** ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Timestamp:** $(date)" >> $GITHUB_STEP_SUMMARY
+          echo "**Trigger:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          # Count test results if available
+          if [ -d "target/surefire-reports" ]; then
+            TOTAL=$(find target/surefire-reports -name "*.xml" -exec grep -h "tests=" {} \; | sed 's/.*tests="\([0-9]*\)".*/\1/' | awk '{s+=$1} END {print s}')
+            FAILURES=$(find target/surefire-reports -name "*.xml" -exec grep -h "failures=" {} \; | sed 's/.*failures="\([0-9]*\)".*/\1/' | awk '{s+=$1} END {print s}')
+            ERRORS=$(find target/surefire-reports -name "*.xml" -exec grep -h "errors=" {} \; | sed 's/.*errors="\([0-9]*\)".*/\1/' | awk '{s+=$1} END {print s}')
+            
+            echo "**Total Tests:** ${TOTAL:-0}" >> $GITHUB_STEP_SUMMARY
+            echo "**Failures:** ${FAILURES:-0}" >> $GITHUB_STEP_SUMMARY
+            echo "**Errors:** ${ERRORS:-0}" >> $GITHUB_STEP_SUMMARY
+          fi
+      
+      # Step 13: Comment on PR (if triggered by PR)
+      - name: Comment Test Results on PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const summary = fs.readFileSync(process.env.GITHUB_STEP_SUMMARY, 'utf8');
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## 🧪 API Test Results\n\n${summary}`
+            });
+  
+  # Notification job (optional - runs only on failure)
+  notify-on-failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: api-tests
+    if: failure() && github.event_name == 'schedule'
+    
+    steps:
+      - name: Send Notification
+        run: |
+          echo "API Tests failed in scheduled run!"
+          echo "Check the workflow run for details: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # Add your notification logic here (Slack, Email, etc.)
+
+# Made with Bob

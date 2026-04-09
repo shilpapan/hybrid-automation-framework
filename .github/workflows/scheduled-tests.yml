@@ -1,0 +1,297 @@
+# Hybrid Automation Framework - Scheduled Regression Tests
+# This workflow runs comprehensive regression tests on a schedule
+# Includes all test suites (Web and API) with detailed reporting
+
+name: Scheduled Regression Tests
+
+on:
+  schedule:
+    # Run every day at 1:00 AM UTC (6:30 AM IST)
+    - cron: '0 1 * * *'
+    # Run every Monday at 8:00 AM UTC (1:30 PM IST) for weekly regression
+    - cron: '0 8 * * 1'
+  workflow_dispatch:  # Allow manual trigger with inputs
+    inputs:
+      test_suite:
+        description: 'Test Suite to Run'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - web
+          - api
+      browser:
+        description: 'Browser for Web Tests'
+        required: false
+        default: 'chrome'
+        type: choice
+        options:
+          - chrome
+          - firefox
+          - both
+      environment:
+        description: 'Test Environment'
+        required: false
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+# Set permissions for the workflow
+permissions:
+  contents: read
+  checks: write
+  issues: write
+
+jobs:
+  regression-tests:
+    name: Regression Tests - ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [web-chrome, web-firefox, api]
+        exclude:
+          # Exclude based on manual input if provided
+          - suite: ${{ github.event.inputs.test_suite == 'api' && 'web-chrome' || 'none' }}
+          - suite: ${{ github.event.inputs.test_suite == 'api' && 'web-firefox' || 'none' }}
+          - suite: ${{ github.event.inputs.test_suite == 'web' && 'api' || 'none' }}
+    
+    steps:
+      # Step 1: Checkout the repository
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      # Step 2: Set up Java 11
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+          cache: 'maven'
+      
+      # Step 3: Cache Maven dependencies
+      - name: Cache Maven Dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+      
+      # Step 4: Install Chrome (for web-chrome suite)
+      - name: Install Chrome
+        if: matrix.suite == 'web-chrome'
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+      
+      # Step 5: Install Firefox (for web-firefox suite)
+      - name: Install Firefox
+        if: matrix.suite == 'web-firefox'
+        uses: browser-actions/setup-firefox@v1
+        with:
+          firefox-version: latest
+      
+      # Step 6: Display Test Configuration
+      - name: Display Test Configuration
+        run: |
+          echo "Test Suite: ${{ matrix.suite }}"
+          echo "Trigger: ${{ github.event_name }}"
+          echo "Environment: ${{ github.event.inputs.environment || 'staging' }}"
+          echo "Timestamp: $(date)"
+      
+      # Step 7: Run Web Tests - Chrome
+      - name: Run Web Tests - Chrome
+        if: matrix.suite == 'web-chrome'
+        run: |
+          mvn clean test -Dtest=WebRunner -Dbrowser=chrome -Dheadless=true
+        env:
+          BROWSER: chrome
+          HEADLESS: true
+          TEST_ENV: ${{ github.event.inputs.environment || 'staging' }}
+        continue-on-error: true
+      
+      # Step 8: Run Web Tests - Firefox
+      - name: Run Web Tests - Firefox
+        if: matrix.suite == 'web-firefox'
+        run: |
+          mvn clean test -Dtest=WebRunner -Dbrowser=firefox -Dheadless=true
+        env:
+          BROWSER: firefox
+          HEADLESS: true
+          TEST_ENV: ${{ github.event.inputs.environment || 'staging' }}
+        continue-on-error: true
+      
+      # Step 9: Run API Tests
+      - name: Run API Tests
+        if: matrix.suite == 'api'
+        run: |
+          mvn clean test -Dtest=APIRunner
+        env:
+          TEST_ENV: ${{ github.event.inputs.environment || 'staging' }}
+        continue-on-error: true
+      
+      # Step 10: Generate Serenity Reports
+      - name: Generate Serenity Reports
+        if: always()
+        run: mvn serenity:aggregate
+      
+      # Step 11: Generate Allure Reports
+      - name: Generate Allure Reports
+        if: always()
+        uses: simple-elf/allure-report-action@master
+        with:
+          allure_results: target/allure-results
+          allure_history: allure-history
+          keep_reports: 30
+      
+      # Step 12: Upload Serenity Reports
+      - name: Upload Serenity Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-serenity-report-${{ matrix.suite }}
+          path: target/site/serenity/
+          retention-days: 60  # Keep regression reports longer
+      
+      # Step 13: Upload Allure Results
+      - name: Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-allure-results-${{ matrix.suite }}
+          path: target/allure-results/
+          retention-days: 60
+      
+      # Step 14: Upload Test Results
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-test-results-${{ matrix.suite }}
+          path: |
+            target/surefire-reports/
+            target/cucumber-reports/
+          retention-days: 60
+      
+      # Step 15: Publish Test Results
+      - name: Publish Test Results
+        if: always()
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: |
+            target/surefire-reports/*.xml
+          check_name: Regression Test Results - ${{ matrix.suite }}
+      
+      # Step 16: Generate Detailed Test Summary
+      - name: Generate Test Summary
+        if: always()
+        run: |
+          echo "## 📊 Regression Test Summary - ${{ matrix.suite }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Suite:** ${{ matrix.suite }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Status:** ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** ${{ github.event.inputs.environment || 'staging' }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Trigger:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Timestamp:** $(date)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          # Parse test results
+          if [ -d "target/surefire-reports" ]; then
+            TOTAL=$(find target/surefire-reports -name "*.xml" -exec grep -h "tests=" {} \; | sed 's/.*tests="\([0-9]*\)".*/\1/' | awk '{s+=$1} END {print s}')
+            FAILURES=$(find target/surefire-reports -name "*.xml" -exec grep -h "failures=" {} \; | sed 's/.*failures="\([0-9]*\)".*/\1/' | awk '{s+=$1} END {print s}')
+            ERRORS=$(find target/surefire-reports -name "*.xml" -exec grep -h "errors=" {} \; | sed 's/.*errors="\([0-9]*\)".*/\1/' | awk '{s+=$1} END {print s}')
+            SKIPPED=$(find target/surefire-reports -name "*.xml" -exec grep -h "skipped=" {} \; | sed 's/.*skipped="\([0-9]*\)".*/\1/' | awk '{s+=$1} END {print s}')
+            
+            PASSED=$((${TOTAL:-0} - ${FAILURES:-0} - ${ERRORS:-0} - ${SKIPPED:-0}))
+            
+            echo "### Test Results" >> $GITHUB_STEP_SUMMARY
+            echo "| Metric | Count |" >> $GITHUB_STEP_SUMMARY
+            echo "|--------|-------|" >> $GITHUB_STEP_SUMMARY
+            echo "| ✅ Passed | ${PASSED} |" >> $GITHUB_STEP_SUMMARY
+            echo "| ❌ Failed | ${FAILURES:-0} |" >> $GITHUB_STEP_SUMMARY
+            echo "| ⚠️ Errors | ${ERRORS:-0} |" >> $GITHUB_STEP_SUMMARY
+            echo "| ⏭️ Skipped | ${SKIPPED:-0} |" >> $GITHUB_STEP_SUMMARY
+            echo "| 📊 Total | ${TOTAL:-0} |" >> $GITHUB_STEP_SUMMARY
+          fi
+  
+  # Consolidate results and create issue on failure
+  report-results:
+    name: Consolidate Results
+    runs-on: ubuntu-latest
+    needs: regression-tests
+    if: always()
+    
+    steps:
+      # Step 1: Check overall status
+      - name: Check Test Status
+        id: check_status
+        run: |
+          if [ "${{ needs.regression-tests.result }}" == "failure" ]; then
+            echo "status=failed" >> $GITHUB_OUTPUT
+            echo "Tests failed!"
+          else
+            echo "status=passed" >> $GITHUB_OUTPUT
+            echo "All tests passed!"
+          fi
+      
+      # Step 2: Create issue on failure (scheduled runs only)
+      - name: Create Issue on Failure
+        if: steps.check_status.outputs.status == 'failed' && github.event_name == 'schedule'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = `🚨 Regression Tests Failed - ${new Date().toISOString().split('T')[0]}`;
+            const body = `
+            ## Regression Test Failure Report
+            
+            **Workflow Run:** [View Details](${context.payload.repository.html_url}/actions/runs/${context.runId})
+            **Trigger:** Scheduled Run
+            **Date:** ${new Date().toLocaleString()}
+            
+            ### Summary
+            One or more regression test suites have failed. Please review the workflow run for detailed information.
+            
+            ### Action Required
+            - Review failed test cases
+            - Check test logs and reports
+            - Fix issues and verify
+            
+            ### Reports
+            - Serenity Reports: Available in workflow artifacts
+            - Allure Reports: Available in workflow artifacts
+            
+            ---
+            *This issue was automatically created by the Scheduled Regression Tests workflow.*
+            `;
+            
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: title,
+              body: body,
+              labels: ['test-failure', 'regression', 'automated']
+            });
+      
+      # Step 3: Send notification summary
+      - name: Notification Summary
+        run: |
+          echo "## 📋 Regression Test Execution Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Overall Status:** ${{ steps.check_status.outputs.status }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Workflow Run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ "${{ steps.check_status.outputs.status }}" == "failed" ]; then
+            echo "⚠️ **Action Required:** Review failed tests and take corrective action." >> $GITHUB_STEP_SUMMARY
+          else
+            echo "✅ **All regression tests passed successfully!**" >> $GITHUB_STEP_SUMMARY
+          fi
+
+# Made with Bob

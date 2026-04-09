@@ -1,0 +1,199 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "tomsmith",
+      "password": "SuperSecretPassword!",
+      "email": "tomsmith@example.com",
+      "name": "Tom Smith",
+      "role": "admin",
+      "status": "active",
+      "phone": "+1-555-0101",
+      "address": {
+        "street": "123 Main Street",
+        "city": "New York",
+        "state": "NY",
+        "zipCode": "10001",
+        "country": "USA"
+      },
+      "preferences": {
+        "theme": "dark",
+        "language": "en",
+        "notifications": true
+      }
+    },
+    {
+      "id": 2,
+      "username": "testuser",
+      "password": "Test@123",
+      "email": "testuser@example.com",
+      "name": "Test User",
+      "role": "user",
+      "status": "active",
+      "phone": "+1-555-0102",
+      "address": {
+        "street": "456 Oak Avenue",
+        "city": "Los Angeles",
+        "state": "CA",
+        "zipCode": "90001",
+        "country": "USA"
+      },
+      "preferences": {
+        "theme": "light",
+        "language": "en",
+        "notifications": false
+      }
+    },
+    {
+      "id": 3,
+      "username": "admin",
+      "password": "Admin@123",
+      "email": "admin@example.com",
+      "name": "Admin User",
+      "role": "admin",
+      "status": "active",
+      "phone": "+1-555-0103",
+      "address": {
+        "street": "789 Pine Road",
+        "city": "Chicago",
+        "state": "IL",
+        "zipCode": "60601",
+        "country": "USA"
+      },
+      "preferences": {
+        "theme": "dark",
+        "language": "en",
+        "notifications": true
+      }
+    },
+    {
+      "id": 4,
+      "username": "johndoe",
+      "password": "John@123",
+      "email": "johndoe@example.com",
+      "name": "John Doe",
+      "role": "user",
+      "status": "active",
+      "phone": "+1-555-0104",
+      "address": {
+        "street": "321 Elm Street",
+        "city": "Houston",
+        "state": "TX",
+        "zipCode": "77001",
+        "country": "USA"
+      },
+      "preferences": {
+        "theme": "light",
+        "language": "en",
+        "notifications": true
+      }
+    },
+    {
+      "id": 5,
+      "username": "janedoe",
+      "password": "Jane@123",
+      "email": "janedoe@example.com",
+      "name": "Jane Doe",
+      "role": "user",
+      "status": "inactive",
+      "phone": "+1-555-0105",
+      "address": {
+        "street": "654 Maple Drive",
+        "city": "Phoenix",
+        "state": "AZ",
+        "zipCode": "85001",
+        "country": "USA"
+      },
+      "preferences": {
+        "theme": "dark",
+        "language": "en",
+        "notifications": false
+      }
+    }
+  ],
+  "invalidUsers": [
+    {
+      "username": "invaliduser",
+      "password": "wrongpassword",
+      "expectedError": "Invalid credentials"
+    },
+    {
+      "username": "",
+      "password": "Test@123",
+      "expectedError": "Username is required"
+    },
+    {
+      "username": "testuser",
+      "password": "",
+      "expectedError": "Password is required"
+    }
+  ],
+  "apiUsers": [
+    {
+      "id": 1,
+      "name": "Leanne Graham",
+      "username": "Bret",
+      "email": "Sincere@april.biz",
+      "phone": "1-770-736-8031 x56442",
+      "website": "hildegard.org"
+    },
+    {
+      "id": 2,
+      "name": "Ervin Howell",
+      "username": "Antonette",
+      "email": "Shanna@melissa.tv",
+      "phone": "010-692-6593 x09125",
+      "website": "anastasia.net"
+    },
+    {
+      "id": 3,
+      "name": "Clementine Bauch",
+      "username": "Samantha",
+      "email": "Nathan@yesenia.net",
+      "phone": "1-463-123-4447",
+      "website": "ramiro.info"
+    }
+  ],
+  "mobileUsers": [
+    {
+      "username": "testuser",
+      "password": "Test@123",
+      "deviceType": "android",
+      "expectedWelcome": "Welcome, testuser!"
+    },
+    {
+      "username": "admin",
+      "password": "Admin@123",
+      "deviceType": "android",
+      "expectedWelcome": "Welcome, admin!"
+    },
+    {
+      "username": "iosuser",
+      "password": "iOS@123",
+      "deviceType": "ios",
+      "expectedWelcome": "Welcome, iosuser!"
+    }
+  ],
+  "testEnvironments": {
+    "dev": {
+      "webUrl": "https://the-internet.herokuapp.com",
+      "apiUrl": "https://jsonplaceholder.typicode.com",
+      "mobileAppPackage": "com.example.app.dev"
+    },
+    "qa": {
+      "webUrl": "https://qa.example.com",
+      "apiUrl": "https://qa-api.example.com",
+      "mobileAppPackage": "com.example.app.qa"
+    },
+    "staging": {
+      "webUrl": "https://staging.example.com",
+      "apiUrl": "https://staging-api.example.com",
+      "mobileAppPackage": "com.example.app.staging"
+    },
+    "prod": {
+      "webUrl": "https://www.example.com",
+      "apiUrl": "https://api.example.com",
+      "mobileAppPackage": "com.example.app"
+    }
+  }
+}

@@ -1,0 +1,78 @@
+[
+  {
+    "name": "Product Defects",
+    "description": "Failures caused by actual bugs or defects in the application under test",
+    "matchedStatuses": ["failed"],
+    "messageRegex": ".*AssertionError.*|.*Expected.*but.*|.*Assertion failed.*"
+  },
+  {
+    "name": "Test Defects",
+    "description": "Failures caused by issues in test code, incorrect test data, or test environment problems",
+    "matchedStatuses": ["broken"],
+    "messageRegex": ".*NullPointerException.*|.*NoSuchElementException.*|.*TimeoutException.*|.*StaleElementReferenceException.*"
+  },
+  {
+    "name": "Configuration Issues",
+    "description": "Failures related to test configuration, setup, or environment issues",
+    "matchedStatuses": ["broken"],
+    "messageRegex": ".*WebDriverException.*|.*SessionNotCreatedException.*|.*ConnectionException.*|.*FileNotFoundException.*"
+  },
+  {
+    "name": "Network Issues",
+    "description": "Failures caused by network connectivity problems or API unavailability",
+    "matchedStatuses": ["broken"],
+    "messageRegex": ".*ConnectException.*|.*SocketTimeoutException.*|.*UnknownHostException.*|.*Connection refused.*"
+  },
+  {
+    "name": "Data Issues",
+    "description": "Failures related to test data problems or data validation errors",
+    "matchedStatuses": ["failed", "broken"],
+    "messageRegex": ".*JsonParseException.*|.*JsonMappingException.*|.*Invalid data.*|.*Data not found.*"
+  },
+  {
+    "name": "Authentication/Authorization Issues",
+    "description": "Failures related to login, authentication, or authorization problems",
+    "matchedStatuses": ["failed", "broken"],
+    "messageRegex": ".*401.*|.*403.*|.*Unauthorized.*|.*Forbidden.*|.*Authentication failed.*"
+  },
+  {
+    "name": "UI Element Issues",
+    "description": "Failures caused by UI elements not being found, visible, or interactable",
+    "matchedStatuses": ["broken"],
+    "messageRegex": ".*ElementNotInteractableException.*|.*ElementClickInterceptedException.*|.*NoSuchElementException.*|.*Element not found.*"
+  },
+  {
+    "name": "API Response Issues",
+    "description": "Failures related to unexpected API responses or status codes",
+    "matchedStatuses": ["failed"],
+    "messageRegex": ".*400.*|.*404.*|.*500.*|.*502.*|.*503.*|.*Bad Request.*|.*Not Found.*|.*Internal Server Error.*"
+  },
+  {
+    "name": "Mobile Specific Issues",
+    "description": "Failures specific to mobile testing (Appium, device issues, etc.)",
+    "matchedStatuses": ["broken"],
+    "messageRegex": ".*AppiumException.*|.*DeviceNotAvailableException.*|.*InvalidSessionIdException.*|.*Mobile.*"
+  },
+  {
+    "name": "Performance Issues",
+    "description": "Failures related to performance, timeouts, or slow response times",
+    "matchedStatuses": ["broken"],
+    "messageRegex": ".*TimeoutException.*|.*timeout.*|.*Performance.*|.*Slow.*|.*took too long.*"
+  },
+  {
+    "name": "Flaky Tests",
+    "description": "Tests that pass and fail intermittently without code changes",
+    "matchedStatuses": ["failed", "broken"],
+    "messageRegex": ".*Flaky.*|.*Intermittent.*|.*Random.*"
+  },
+  {
+    "name": "Skipped Tests",
+    "description": "Tests that were intentionally skipped or ignored",
+    "matchedStatuses": ["skipped"]
+  },
+  {
+    "name": "Unknown Failures",
+    "description": "Failures that don't match any specific category",
+    "matchedStatuses": ["failed", "broken"]
+  }
+]
