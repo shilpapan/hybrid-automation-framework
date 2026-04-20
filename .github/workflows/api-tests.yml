@@ -21,9 +21,9 @@ on:
       - 'src/test/java/api/**'
       - 'src/test/resources/features/api/**'
       - 'pom.xml'
-  schedule:
-    # Run daily at 2:00 AM UTC (7:30 AM IST)
-    - cron: '0 2 * * *'
+  # schedule:
+  #   # Run daily at 2:00 AM UTC (7:30 AM IST)
+  #   - cron: '0 2 * * *'
   workflow_dispatch:  # Allow manual trigger
 
 # Set permissions for the workflow
