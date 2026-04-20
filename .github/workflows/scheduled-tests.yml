@@ -5,11 +5,11 @@
 name: Scheduled Regression Tests
 
 on:
-  schedule:
-    # Run every day at 1:00 AM UTC (6:30 AM IST)
-    - cron: '0 1 * * *'
-    # Run every Monday at 8:00 AM UTC (1:30 PM IST) for weekly regression
-    - cron: '0 8 * * 1'
+  # schedule:
+  #   # Run every day at 1:00 AM UTC (6:30 AM IST)
+  #   - cron: '0 1 * * *'
+  #   # Run every Monday at 8:00 AM UTC (1:30 PM IST) for weekly regression
+  #   - cron: '0 8 * * 1'
   workflow_dispatch:  # Allow manual trigger with inputs
     inputs:
       test_suite:
